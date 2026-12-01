@@ -7,8 +7,14 @@ namespace NickGenBot;
 /// <summary>Пакет наборів, який можна купити за Telegram Stars (валюта XTR).</summary>
 public sealed record Pack(string Id, int Sets, int Stars, string Title)
 {
-    public string Description =>
-        $"Кількість наборів: {Sets}. У кожному наборі {Shop.SetSize} коротких вільних юзернеймів.";
+    public string Description => DescriptionFor(Loc.Uk);
+
+    public string TitleFor(string lang) =>
+        lang == Loc.En ? $"Unique usernames: {Sets} {Loc.SetWord(lang, Sets)}" : Title;
+
+    public string DescriptionFor(string lang) => lang == Loc.En
+        ? $"Sets: {Sets}. Each set has {Shop.SetSize} short, available usernames."
+        : $"Кількість наборів: {Sets}. У кожному наборі {Shop.SetSize} коротких вільних юзернеймів.";
 }
 
 public static class Shop
@@ -45,7 +51,7 @@ public static class Shop
 /// Баланс наборів і журнал покупок у Supabase (Postgres). Уся логіка атомарна на боці БД
 /// (RPC-функції з supabase.sql), тому подвійне списання/зарахування неможливе.
 /// </summary>
-public sealed class SupabaseStore
+public sealed partial class SupabaseStore
 {
     private readonly HttpClient _http;
 
@@ -82,7 +88,7 @@ public sealed class SupabaseStore
     public Task<bool> RefundAsync(long userId, CancellationToken ct) =>
         RpcAsync<bool>("refund_set", new { p_user = userId }, retry: false, ct);
 
-    private async Task<T> RpcAsync<T>(string fn, object args, bool retry, CancellationToken ct)
+    internal async Task<T> RpcAsync<T>(string fn, object args, bool retry, CancellationToken ct)
     {
         var attempts = retry ? 3 : 1;
 

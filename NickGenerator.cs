@@ -263,6 +263,10 @@ public static partial class NickGenerator
         return cleaned.TrimStart('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Trim('_');
     }
 
+    /// <summary>Юнікод-шрифти для латиниці (для біо): script і monospace.</summary>
+    public static string ToScript(string s) => Fancy(s, 0x1D4D0, 0x1D4EA);
+    public static string ToMono(string s) => Fancy(s, 0x1D670, 0x1D68A);
+
     private static string Fancy(string s, int upperStart, int lowerStart)
     {
         var sb = new StringBuilder();

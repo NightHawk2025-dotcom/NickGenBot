@@ -60,6 +60,19 @@ public sealed partial class UsernameChecker(ITelegramBotClient bot)
         return status;
     }
 
+    /// <summary>Перевірка в обхід кешу (для моніторингу, де важлива свіжість).</summary>
+    public async Task<UsernameStatus> CheckFreshAsync(string name, CancellationToken ct)
+    {
+        var status = await CheckCoreAsync(name, ct);
+
+        if (status != UsernameStatus.Unknown)
+            _cache[name] = (status, DateTime.UtcNow);
+        else
+            _cache.TryRemove(name, out _);
+
+        return status;
+    }
+
     private async Task<UsernameStatus> CheckCoreAsync(string name, CancellationToken ct)
     {
         // 1. Bot API: якщо Telegram віддав чат/користувача — імʼя точно зайняте

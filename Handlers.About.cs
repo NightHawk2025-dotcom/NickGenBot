@@ -1,5 +1,6 @@
 using System.Net;
 using Telegram.Bot.Types.ReplyMarkups;
+using static NickGenBot.Loc;
 
 namespace NickGenBot;
 
@@ -18,13 +19,13 @@ public static partial class Handlers
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-    private static string AboutText()
+    private static string AboutText(string lang)
     {
-        var support = SupportContact is { } s
-            ? $"\n💬 Підтримка: {WebUtility.HtmlEncode(s)}"
-            : "";
+        var contact = SupportContact is { } s ? WebUtility.HtmlEncode(s) : null;
+        var supportUk = contact is null ? "" : $"\n💬 Підтримка: {contact}";
+        var supportEn = contact is null ? "" : $"\n💬 Support: {contact}";
 
-        return
+        return P(lang,
             "ℹ️ <b>Про NickGenBot</b>\n\n" +
             "Telegram-бот, який допомагає придумати нік, знайти вільний юзернейм " +
             "і намалювати аватар за описом.\n\n" +
@@ -32,6 +33,11 @@ public static partial class Handlers
             "<b>Що вміє</b>\n" +
             "🎭 Ніки в 6 стилях — з декором і юнікод-шрифтами\n" +
             "🔗 Юзернейми з перевіркою, чи вони вільні\n" +
+            "🧩 Імена під Discord, Instagram, TikTok, Minecraft, Roblox, Steam\n" +
+            "📝 Короткі біо для профілю\n" +
+            "🔎 Пошук вільних юзернеймів за маскою\n" +
+            "👁 Моніторинг: напишу, коли зайнятий юзернейм звільниться\n" +
+            "🎁 Безкоштовний набір унікальних юзернеймів щодня\n" +
             "💎 Унікальні короткі юзернейми за Telegram Stars\n" +
             "🖼 Аватари за текстовим описом у різних стилях\n\n" +
 
@@ -45,28 +51,56 @@ public static partial class Handlers
             "🏝 <b>XGroup Islet</b> — «Dynamic Island» для Windows.\n" +
             "🛠 <b>XGroup Editor</b> — редактор модів для Melodust.\n\n" +
 
-            $"🌐 Сайт: {SiteUrl}" + support + "\n\n" +
-            "<i>Зроблено на .NET 8 і Telegram.Bot.</i>";
+            $"🌐 Сайт: {SiteUrl}" + supportUk + "\n\n" +
+            "<i>Зроблено на .NET 8 і Telegram.Bot.</i>",
+
+            "ℹ️ <b>About NickGenBot</b>\n\n" +
+            "A Telegram bot that helps you come up with a nickname, find an available username " +
+            "and draw an avatar from a description.\n\n" +
+
+            "<b>What it does</b>\n" +
+            "🎭 Nicknames in 6 styles — with decorations and unicode fonts\n" +
+            "🔗 Usernames checked for availability\n" +
+            "🧩 Names for Discord, Instagram, TikTok, Minecraft, Roblox, Steam\n" +
+            "📝 Short profile bios\n" +
+            "🔎 Mask search for available usernames\n" +
+            "👁 Watchlist: I'll message you when a taken username becomes free\n" +
+            "🎁 A free set of unique usernames every day\n" +
+            "💎 Unique short usernames for Telegram Stars\n" +
+            "🖼 Avatars from a text description in different styles\n\n" +
+
+            "<b>Developer</b>\n" +
+            "Made by <b>XGroup SoftWare</b> (Danil) — an independent studio " +
+            "building Windows apps, web services and Telegram and Discord bots.\n\n" +
+
+            "<b>Other XGroup SoftWare projects</b>\n" +
+            "🎵 <b>Melodust</b> — a music player: library, lyrics, visualizer, " +
+            "8D audio, equalizer and themes. Desktop and web versions.\n" +
+            "🏝 <b>XGroup Islet</b> — a “Dynamic Island” for Windows.\n" +
+            "🛠 <b>XGroup Editor</b> — a mod editor for Melodust.\n\n" +
+
+            $"🌐 Website: {SiteUrl}" + supportEn + "\n\n" +
+            "<i>Built with .NET 8 and Telegram.Bot.</i>");
     }
 
-    private static InlineKeyboardMarkup AboutKeyboard()
+    private static InlineKeyboardMarkup AboutKeyboard(string lang)
     {
         var rows = new List<InlineKeyboardButton[]>
         {
             new[]
             {
-                InlineKeyboardButton.WithUrl("🌐 Сайт", SiteUrl),
+                InlineKeyboardButton.WithUrl(P(lang, "🌐 Сайт", "🌐 Website"), SiteUrl),
                 InlineKeyboardButton.WithUrl("🎵 Melodust", MelodustUrl),
             },
         };
 
         if (ChannelUrl is { } channel)
-            rows.Add([InlineKeyboardButton.WithUrl("📣 Канал XGroup SoftWare", channel)]);
+            rows.Add([InlineKeyboardButton.WithUrl(P(lang, "📣 Канал XGroup SoftWare", "📣 XGroup SoftWare channel"), channel)]);
 
         if (SupportContact is { } contact && contact.StartsWith('@'))
-            rows.Add([InlineKeyboardButton.WithUrl("💬 Написати розробнику", $"https://t.me/{contact[1..]}")]);
+            rows.Add([InlineKeyboardButton.WithUrl(P(lang, "💬 Написати розробнику", "💬 Message the developer"), $"https://t.me/{contact[1..]}")]);
 
-        rows.Add([InlineKeyboardButton.WithCallbackData("⬅️ Меню", "m")]);
+        rows.Add([InlineKeyboardButton.WithCallbackData(P(lang, "⬅️ Меню", "⬅️ Menu"), "m")]);
         return new InlineKeyboardMarkup(rows);
     }
 }
