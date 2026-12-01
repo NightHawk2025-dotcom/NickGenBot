@@ -59,10 +59,28 @@ await bot.SetMyCommands(
     new BotCommand { Command = "start", Description = "Меню" },
     new BotCommand { Command = "nick", Description = "Згенерувати ніки" },
     new BotCommand { Command = "username", Description = "Згенерувати юзернейми" },
+    new BotCommand { Command = "avatar", Description = "Аватар за описом" },
     new BotCommand { Command = "shop", Description = "Унікальні юзернейми (платно)" },
     new BotCommand { Command = "balance", Description = "Мій баланс наборів" },
     new BotCommand { Command = "paysupport", Description = "Проблеми з оплатою" },
+    new BotCommand { Command = "about", Description = "Про бота і розробника" },
 ], cancellationToken: cts.Token);
+
+// Текст у профілі бота («Що вміє цей бот?» і короткий опис). Не критично, якщо не вдасться.
+try
+{
+    await bot.SetMyShortDescription(
+        shortDescription: "Ніки, юзернейми й аватари за описом. Від XGroup SoftWare.",
+        cancellationToken: cts.Token);
+    await bot.SetMyDescription(
+        description: "Генерую ніки та юзернейми, перевіряю, чи вони вільні, і малюю аватари за описом. " +
+                     "Розробник — XGroup SoftWare (xgroupsoftware.xyz).",
+        cancellationToken: cts.Token);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[profile] не вдалося оновити опис бота: {ex.Message}");
+}
 
 bot.StartReceiving(
     new DefaultUpdateHandler(Handlers.HandleUpdateAsync, Handlers.HandleErrorAsync),

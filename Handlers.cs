@@ -14,6 +14,7 @@ public static partial class Handlers
         "👋 Привіт! Я генерую <b>ніки</b> та <b>юзернейми</b>.\n\n" +
         "Обери, що треба, або просто <b>надішли мені слово</b> (наприклад, своє імʼя) — " +
         "зроблю з нього красиві варіанти.\n\n" +
+        "🖼 Можу намалювати <b>аватар за описом</b>.\n" +
         "💎 А ще є платні <b>унікальні юзернейми</b> — короткі й перевірені на вільність.";
 
     private const string Checking = "⏳ Перевіряю, які юзернейми вільні…";
@@ -68,10 +69,16 @@ public static partial class Handlers
     {
         text = text.Trim();
         var chatId = msg.Chat.Id;
+        var userId = msg.From?.Id ?? chatId;
 
         if (text.StartsWith('/'))
         {
-            var cmd = text.Split(' ', 2)[0].Split('@')[0].ToLowerInvariant();
+            var cmdParts = text.Split(' ', 2);
+            var cmd = cmdParts[0].Split('@')[0].ToLowerInvariant();
+
+            // Будь-яка команда скасовує очікування опису аватара
+            AwaitingAvatar.TryRemove(userId, out _);
+
             switch (cmd)
             {
                 case "/start":
@@ -93,10 +100,26 @@ public static partial class Handlers
                 case "/paysupport":
                     await SendAsync(bot, chatId, PaySupportText(), null, ct);
                     break;
+                case "/avatar":
+                    var avatarArg = cmdParts.Length > 1 ? cmdParts[1].Trim() : "";
+                    if (avatarArg.Length == 0)
+                        await AskAvatarAsync(bot, userId, null, chatId, ct);
+                    else
+                        StartAvatar(bot, userId, chatId, avatarArg, AvatarStyle.Auto, ct);
+                    break;
+                case "/about":
+                    await SendAsync(bot, chatId, AboutText(), AboutKeyboard(), ct);
+                    break;
                 default:
                     await SendAsync(bot, chatId, "Не знаю такої команди 🤷 Спробуй /start", null, ct);
                     break;
             }
+            return;
+        }
+
+        if (AwaitingAvatar.ContainsKey(userId))
+        {
+            StartAvatar(bot, userId, chatId, text, AvatarStyle.Auto, ct);
             return;
         }
 
@@ -144,7 +167,20 @@ public static partial class Handlers
                 break;
 
             case "m":
-                await EditAsync(bot, msg, Welcome, MainMenu(), ct);
+                AwaitingAvatar.TryRemove(cq.From.Id, out _);
+                await ReplaceOrSendAsync(bot, msg, Welcome, MainMenu(), ct);
+                break;
+
+            case "a":
+                await AskAvatarAsync(bot, cq.From.Id, msg, msg.Chat.Id, ct);
+                break;
+
+            case "av":
+                await OnAvatarCallbackAsync(bot, cq.From.Id, msg, parts, ct);
+                break;
+
+            case "i":
+                await ReplaceOrSendAsync(bot, msg, AboutText(), AboutKeyboard(), ct);
                 break;
 
             case "k" when parts.Length == 2:
@@ -222,7 +258,9 @@ public static partial class Handlers
             InlineKeyboardButton.WithCallbackData("🎭 Ніки", "k:n"),
             InlineKeyboardButton.WithCallbackData("🔗 Юзернейми", "k:u"),
         ],
+        [InlineKeyboardButton.WithCallbackData("🖼 Аватар за описом", "a")],
         [InlineKeyboardButton.WithCallbackData("💎 Унікальні юзернейми (платно)", "p")],
+        [InlineKeyboardButton.WithCallbackData("ℹ️ Про бота", "i")],
     ]);
 
     private static InlineKeyboardMarkup StylePicker(char kind)
