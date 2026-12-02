@@ -6,7 +6,7 @@ namespace NickGenBot;
 /// Пошук вільних юзернеймів за маскою.
 ///   ?   — одна невідома літера:  ab?de
 ///   *   — префікс або суфікс (один, на початку чи в кінці): kira*  або  *wolf
-///         Довжина добирається автоматично (5–7 символів).
+///         Без ? і *: цілий юзернейм — літери додаються з боків.
 /// </summary>
 public static class MaskFinder
 {
@@ -16,7 +16,7 @@ public static class MaskFinder
     private static readonly string Vowels = "aeiou";
     private static readonly string Consonants = "bdfghjklmnprstvz";
 
-    public sealed record ParsedMask(string Pattern, string? Fixed, bool Suffix, bool HasStar)
+    public sealed record ParsedMask(string Pattern, string? Fixed, bool Suffix, bool HasStar, bool Both = false)
     {
         public int WildcardCount => Pattern.Count(c => c == '?');
     }
@@ -44,7 +44,7 @@ public static class MaskFinder
         {
             var suffix = m[0] == '*';
             var fixedPart = m.Trim('*');
-            if (fixedPart.Length is < 1 or > 6 || fixedPart.Contains('?'))
+            if (fixedPart.Length is < 1 or > 28)
             {
                 error = "fixed";
                 return null;
@@ -52,15 +52,20 @@ public static class MaskFinder
             return new ParsedMask(m, fixedPart, suffix, true);
         }
 
+        // Без ? і *: це цілий юзернейм — шукаємо вільні варіанти, додаючи літери на початку чи в кінці
+        if (!m.Contains('?'))
+        {
+            if (m.Length > 28)
+            {
+                error = "len";
+                return null;
+            }
+            return new ParsedMask(m, m, false, true, Both: true);
+        }
+
         if (m.Length is < 5 or > 32)
         {
             error = "len";
-            return null;
-        }
-
-        if (!m.Contains('?'))
-        {
-            error = "nowild";
             return null;
         }
 
@@ -97,12 +102,12 @@ public static class MaskFinder
         if (mask.HasStar)
         {
             var fixedPart = mask.Fixed!;
-            var min = Math.Max(5, fixedPart.Length + 1);
-            var total = Random.Shared.Next(min, 8); // 5–7
+            var total = Math.Min(32, Math.Max(5, fixedPart.Length + Random.Shared.Next(1, 4))); // додаємо 1–3 літери
             if (total <= fixedPart.Length) total = fixedPart.Length + 1;
 
+            var suffix = mask.Both ? Random.Shared.Next(2) == 0 : mask.Suffix;
             var fill = new string('?', total - fixedPart.Length);
-            pattern = mask.Suffix ? fill + fixedPart : fixedPart + fill;
+            pattern = suffix ? fill + fixedPart : fixedPart + fill;
         }
 
         var sb = new StringBuilder();

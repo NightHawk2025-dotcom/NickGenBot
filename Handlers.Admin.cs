@@ -33,6 +33,11 @@ public static partial class Handlers
                 await PrepareBroadcastAsync(bot, userId, chatId, arg, ct);
                 return true;
 
+            case "/gifts":
+            case "/gift":
+                await GiftsCommandAsync(bot, chatId, arg, ct);
+                return true;
+
             case "/refund":
                 await RefundCommandAsync(bot, chatId, arg, ct);
                 return true;
@@ -252,6 +257,46 @@ public static partial class Handlers
         }
 
         return SendResult.Failed;
+    }
+
+    // ═════════════ 🎁 /gifts, /gift ═════════════
+
+    private static async Task GiftsCommandAsync(ITelegramBotClient bot, long chatId, string arg, CancellationToken ct)
+    {
+        var split = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (split.Length == 2 && int.TryParse(split[0], out var sets) && int.TryParse(split[1], out var weight)
+            && sets is >= 1 and <= 50 && weight is >= 0 and <= 1000)
+        {
+            await Shop.Store.GiftSetAsync(sets, weight, ct);
+        }
+        else if (split.Length > 0)
+        {
+            await SendAsync(bot, chatId,
+                "Формат: <code>/gift НАБОРІВ ВАГА</code>\nПриклад: <code>/gift 2 25</code> — подарунок «2 набори» з вагою 25.\n" +
+                "Вага 0 прибирає подарунок. Набори: 1–50.", null, ct);
+            return;
+        }
+
+        var list = await Shop.Store.GiftsListAsync(ct);
+        long total = 0;
+        if (list.ValueKind == JsonValueKind.Array)
+            foreach (var g in list.EnumerateArray()) total += g.Num("weight");
+
+        var sb = new StringBuilder();
+        sb.AppendLine("🎁 <b>Щоденні подарунки</b>");
+        sb.AppendLine("Кожному користувачу раз на добу випадає один із них (шанс = вага / сума ваг).");
+        sb.AppendLine();
+
+        if (total == 0)
+            sb.AppendLine("Пул порожній — видається 1 набір.");
+        else
+            foreach (var g in list.EnumerateArray())
+                sb.AppendLine($"• <b>{g.Num("sets")}</b> {SetWord(Uk, (int)g.Num("sets"))} — вага {g.Num("weight")} (<b>{g.Num("weight") * 100.0 / total:0.#}%</b>)");
+
+        sb.AppendLine();
+        sb.Append("Змінити: <code>/gift 3 5</code> · прибрати: <code>/gift 3 0</code>. Кожен 7-й день стріку додає ще +1 набір.");
+        await SendAsync(bot, chatId, sb.ToString(), null, ct);
     }
 
     // ═════════════ ↩️ /refund ═════════════

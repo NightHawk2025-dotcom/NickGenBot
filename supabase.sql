@@ -42,6 +42,14 @@ create table if not exists public.daily_claims (
   total      int    not null default 1
 );
 
+-- Пул щоденних подарунків: кожному раз на добу випадає випадковий (шанс = weight / сума ваг)
+create table if not exists public.daily_rewards (
+  sets   int primary key check (sets between 1 and 50),
+  weight int not null check (weight >= 0)
+);
+insert into public.daily_rewards (sets, weight) values (1, 70), (2, 25), (3, 5) on conflict do nothing;
+alter table public.daily_rewards enable row level security;
+
 -- ───────────── Моніторинг юзернеймів ─────────────
 create table if not exists public.watchlist (
   user_id      bigint not null,
@@ -147,7 +155,7 @@ declare
   v_today  date := (now() at time zone 'Europe/Kiev')::date;
   v_row    daily_claims;
   v_streak int;
-  v_sets   int := 1;
+  v_sets   int;
   v_left   int := extract(epoch from (date_trunc('day', now() at time zone 'Europe/Kiev') + interval '1 day') - (now() at time zone 'Europe/Kiev'))::int;
   v_added  boolean;
 begin
@@ -158,7 +166,17 @@ begin
   end if;
 
   if found and v_row.last_claim = v_today - 1 then v_streak := v_row.streak + 1; else v_streak := 1; end if;
-  if v_streak % 7 = 0 then v_sets := 2; end if;
+  -- випадковий подарунок із пулу daily_rewards (якщо пул порожній — 1 набір)
+  select r.sets into v_sets from (
+    select sets, sum(weight) over (order by sets) as cum, sum(weight) over () as total
+    from daily_rewards where weight > 0
+  ) r
+  where r.cum > floor(random() * r.total)
+  order by r.sets limit 1;
+  v_sets := coalesce(v_sets, 1);
+
+  -- кожен 7-й день поспіль — ще +1 набір
+  if v_streak % 7 = 0 then v_sets := v_sets + 1; end if;
 
   -- charge_id унікальний на користувача й добу, тож подвійне нарахування неможливе навіть при гонці
   v_added := public.add_purchase(
@@ -176,6 +194,24 @@ begin
     set last_claim = excluded.last_claim, streak = excluded.streak, total = daily_claims.total + 1;
 
   return jsonb_build_object('ok', true, 'streak', v_streak, 'sets', v_sets, 'seconds_left', v_left);
+end $$;
+
+create or replace function public.gifts_list()
+returns jsonb language sql security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('sets', sets, 'weight', weight) order by sets), '[]'::jsonb)
+  from daily_rewards where weight > 0;
+$$;
+
+create or replace function public.gift_set(p_sets int, p_weight int)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_weight <= 0 then
+    delete from daily_rewards where sets = p_sets;
+  else
+    insert into daily_rewards (sets, weight) values (p_sets, p_weight)
+    on conflict (sets) do update set weight = excluded.weight;
+  end if;
+  return true;
 end $$;
 
 -- Моніторинг
@@ -282,7 +318,7 @@ begin
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname in (
       'touch_user', 'set_lang', 'mark_blocked', 'hit', 'log_payment', 'refund_mark', 'refund_unmark',
-      'recent_payments', 'claim_daily', 'watch_add', 'watch_remove', 'watch_list', 'watch_names',
+      'recent_payments', 'claim_daily', 'gifts_list', 'gift_set', 'watch_add', 'watch_remove', 'watch_list', 'watch_names',
       'watch_pop', 'broadcast_count', 'broadcast_targets', 'get_stats')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);

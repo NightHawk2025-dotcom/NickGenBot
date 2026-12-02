@@ -105,6 +105,7 @@ try
             .. CommandsUk,
             new BotCommand { Command = "stats", Description = "Статистика (адмін)" },
             new BotCommand { Command = "broadcast", Description = "Розсилка (адмін)" },
+            new BotCommand { Command = "gifts", Description = "Щоденні подарунки (адмін)" },
             new BotCommand { Command = "refund", Description = "Повернення Stars (адмін)" },
         ];
         await bot.SetMyCommands(adminCommands, scope: new BotCommandScopeChat { ChatId = adminId }, cancellationToken: cts.Token);

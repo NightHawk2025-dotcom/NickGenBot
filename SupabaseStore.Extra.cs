@@ -37,6 +37,13 @@ public sealed partial class SupabaseStore
 
     // ───────────── Щоденний набір ─────────────
 
+    public Task<JsonElement> GiftsListAsync(CancellationToken ct) =>
+        RpcAsync<JsonElement>("gifts_list", new { }, retry: true, ct);
+
+    /// <summary>weight = 0 прибирає подарунок із пулу.</summary>
+    public Task<bool> GiftSetAsync(int sets, int weight, CancellationToken ct) =>
+        RpcAsync<bool>("gift_set", new { p_sets = sets, p_weight = weight }, retry: false, ct);
+
     public Task<JsonElement> ClaimDailyAsync(long userId, CancellationToken ct) =>
         RpcAsync<JsonElement>("claim_daily", new { p_user = userId }, retry: false, ct);
 

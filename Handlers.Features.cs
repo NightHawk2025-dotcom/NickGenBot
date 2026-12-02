@@ -48,9 +48,9 @@ public static partial class Handlers
         if (ok)
         {
             Users.Hit("feat:daily");
-            var bonus = sets > 1
+            var bonus = streak % 7 == 0
                 ? P(lang, " 🔥 Бонус за 7 днів поспіль!", " 🔥 7-day streak bonus!")
-                : "";
+                : sets > 1 ? P(lang, " 🍀 Пощастило!", " 🍀 Lucky you!") : "";
 
             text = P(lang,
                 $"🎁 <b>Безкоштовний набір!</b>\n\n+{sets} {SetWord(lang, sets)} на баланс.{bonus}\n" +
@@ -231,7 +231,7 @@ public static partial class Handlers
                 return;
             }
 
-            if (!await Shop.Store.TryConsumeAsync(userId, ct))
+            if (!Users.IsAdmin(userId) && !await Shop.Store.TryConsumeAsync(userId, ct))
             {
                 // Нема чим платити — відкочуємо додавання
                 await Shop.Store.WatchRemoveAsync(userId, name, CancellationToken.None);
@@ -270,14 +270,16 @@ public static partial class Handlers
                 "<code>?</code> — одна невідома літера, <code>*</code> — початок або кінець імені.\n\n" +
                 "<code>ab?de</code> — 5 літер, третя будь-яка\n" +
                 "<code>kira*</code> — починається на kira\n" +
-                "<code>*wolf</code> — закінчується на wolf\n\n" +
+                "<code>*wolf</code> — закінчується на wolf\n" +
+                "<code>bdgdons</code> — без ? і * додам літери з боків\n\n" +
                 $"Вартість — 1 набір ({Shop.SetSize} вільних імен). Якщо нічого не знайдено, набір повертається.\n" +
                 "Надішли маску наступним повідомленням.",
                 "🔎 <b>Mask search</b>\n\n" +
                 "<code>?</code> — one unknown letter, <code>*</code> — the start or end of the name.\n\n" +
                 "<code>ab?de</code> — 5 letters, the third is anything\n" +
                 "<code>kira*</code> — starts with kira\n" +
-                "<code>*wolf</code> — ends with wolf\n\n" +
+                "<code>*wolf</code> — ends with wolf\n" +
+                "<code>bdgdons</code> — with no ? or *, I add letters on the sides\n\n" +
                 $"Cost — 1 set ({Shop.SetSize} available names). If nothing is found, the set is returned.\n" +
                 "Send the mask in your next message."),
             MenuOnly(lang), ct);
@@ -306,8 +308,8 @@ public static partial class Handlers
             {
                 "chars" => P(lang, "Дозволені лише a–z, 0–9, _, ? та *.", "Only a–z, 0–9, _, ? and * are allowed."),
                 "star" => P(lang, "Зірочка може бути лише одна — на початку або в кінці.", "Use a single * — at the start or the end."),
-                "fixed" => P(lang, "З * вкажи від 1 до 6 символів без ?  (наприклад kira*).", "With *, give 1 to 6 characters without ?  (for example kira*)."),
-                "len" => P(lang, "Без * маска має бути від 5 до 32 символів.", "Without *, the mask must be 5 to 32 characters."),
+                "fixed" => P(lang, "З * вкажи від 1 до 28 символів (наприклад kira*).", "With *, give 1 to 28 characters (for example kira*)."),
+                "len" => P(lang, "Маска задовга або закоротка: з ? потрібно 5–32 символи, без ? і * — до 28.", "Mask is too long or short: with ? use 5–32 characters, without ? and * up to 28."),
                 _ => P(lang, "Додай хоча б один ? (невідома літера) або *.", "Add at least one ? (unknown letter) or *."),
             };
             await SendAsync(bot, chatId, P(lang, "🤔 Маска не підійшла. ", "🤔 That mask doesn't work. ") + why + P(lang, "\nСпробуй ще раз:", "\nTry again:"), MenuOnly(lang), ct);
@@ -318,7 +320,7 @@ public static partial class Handlers
 
         try
         {
-            if (!await Shop.Store.TryConsumeAsync(userId, ct))
+            if (!Users.IsAdmin(userId) && !await Shop.Store.TryConsumeAsync(userId, ct))
             {
                 await SendAsync(bot, chatId,
                     P(lang, "😕 У тебе немає наборів.\n\n", "😕 You have no sets.\n\n") + ShopText(lang, 0), ShopKeyboard(lang, 0), ct);
@@ -341,7 +343,7 @@ public static partial class Handlers
             }
 
             // Масок з обмеженою кількістю варіантів багато, тому списуємо, якщо знайшли хоча б одне імʼя
-            if (found.Count == 0) await Shop.Store.RefundAsync(userId, CancellationToken.None);
+            if (found.Count == 0 && !Users.IsAdmin(userId)) await Shop.Store.RefundAsync(userId, CancellationToken.None);
             else Users.Hit("feat:mask");
 
             var credits = await Shop.Store.GetCreditsAsync(userId, ct);
