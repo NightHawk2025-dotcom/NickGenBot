@@ -186,6 +186,13 @@ public static partial class Handlers
                     await SendAsync(bot, chatId, BuildBioResult(lang, null, userId), ResultKeyboard(lang, 'b', "r"), ct);
                     Users.Hit("feat:bio");
                     break;
+                case "/myid":
+                    await SendAsync(bot, chatId,
+                        $"🆔 <code>{userId}</code>\n" + (Users.IsAdmin(userId)
+                            ? "✅ Ти в списку адмінів (ADMIN_IDS)."
+                            : "Додай цей номер у змінну <code>ADMIN_IDS</code> на Render, щоб отримати адмін-команди."),
+                        null, ct);
+                    break;
                 case "/lang":
                     await SendAsync(bot, chatId, LangText(), LangKeyboard(lang), ct);
                     break;
