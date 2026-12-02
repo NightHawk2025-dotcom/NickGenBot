@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 
 namespace NickGenBot;
 
-public enum AvatarStyle { Auto, Anime, Pixel, ThreeD, Cartoon, Realistic }
+public enum AvatarStyle { Auto, Anime, Pixel, ThreeD, Cartoon, Realistic, Logo }
 
 public sealed class AvatarException(string message) : Exception(message);
 
@@ -41,12 +41,14 @@ public static class AvatarGenerator
         AvatarStyle.ThreeD => "stylized 3D render avatar, soft studio lighting, smooth materials, centered portrait",
         AvatarStyle.Cartoon => "flat cartoon illustration avatar, bold outlines, centered portrait",
         AvatarStyle.Realistic => "photorealistic portrait, studio lighting, sharp focus, centered",
-        _ => "profile picture avatar, centered subject, clean background, high quality, detailed",
+        AvatarStyle.Logo => "minimalist vector logo, modern flat emblem, simple geometric shapes, no people, no faces, clean solid background, centered, brand identity",
+        _ => "", // «Авто»: нічого не дописуємо, картинка робиться точно під опис
     };
 
     public static async Task<byte[]> GenerateAsync(string description, AvatarStyle style, CancellationToken ct)
     {
-        var prompt = $"{description.Trim()}, {Suffix(style)}";
+        var suffix = Suffix(style);
+        var prompt = suffix.Length == 0 ? description.Trim() : $"{description.Trim()}, {suffix}";
         var baseUrl = (Environment.GetEnvironmentVariable("AVATAR_API_URL") ?? DefaultUrl).TrimEnd('/');
         var model = Environment.GetEnvironmentVariable("AVATAR_MODEL") ?? "flux";
 

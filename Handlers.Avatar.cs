@@ -54,7 +54,10 @@ public static partial class Handlers
             InlineKeyboardButton.WithCallbackData("🧸 3D", $"av:{AvatarStyle.ThreeD}"),
             InlineKeyboardButton.WithCallbackData(P(lang, "✏️ Мультфільм", "✏️ Cartoon"), $"av:{AvatarStyle.Cartoon}"),
         ],
-        [InlineKeyboardButton.WithCallbackData(P(lang, "📷 Реалістично", "📷 Realistic"), $"av:{AvatarStyle.Realistic}")],
+        [
+            InlineKeyboardButton.WithCallbackData(P(lang, "📷 Реалістично", "📷 Realistic"), $"av:{AvatarStyle.Realistic}"),
+            InlineKeyboardButton.WithCallbackData(P(lang, "🏷 Логотип", "🏷 Logo"), $"av:{AvatarStyle.Logo}"),
+        ],
         [
             InlineKeyboardButton.WithCallbackData(P(lang, "✍️ Новий опис", "✍️ New description"), "a"),
             InlineKeyboardButton.WithCallbackData(P(lang, "⬅️ Меню", "⬅️ Menu"), "m"),
