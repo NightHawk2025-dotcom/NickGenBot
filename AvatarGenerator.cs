@@ -22,13 +22,17 @@ public static class AvatarGenerator
     private static readonly HttpClient Http = CreateHttp();
 
     private static HttpClient CreateHttp()
-    {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
-        var key = Environment.GetEnvironmentVariable("POLLINATIONS_API_KEY");
-        if (!string.IsNullOrWhiteSpace(key))
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key.Trim());
-        return http;
-    }
+{
+    var http = new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
+
+    var key = Environment.GetEnvironmentVariable("POLLINATIONS_API_KEY");
+    if (string.IsNullOrWhiteSpace(key))
+        key = "sk_iutEaD5iyBFHBsxnFrYXIhNY3wEFQzYG"; // запасний варіант, якщо змінної середовища немає
+
+    if (!string.IsNullOrWhiteSpace(key))
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key.Trim());
+    return http;
+}
 
     private static string Suffix(AvatarStyle style) => style switch
     {
